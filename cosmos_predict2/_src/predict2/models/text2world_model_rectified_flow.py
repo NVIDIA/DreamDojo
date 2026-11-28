@@ -919,10 +919,16 @@ class Text2WorldModelRectifiedFlow(ImaginaireModel):
         per_instance_loss = torch.mean(
             (vt_pred_B_C_T_H_W - vt_B_C_T_H_W) ** 2, dim=list(range(1, vt_pred_B_C_T_H_W.dim()))
         )
-        per_instance_motion_consistency_loss = torch.mean(
-            ((vt_pred_B_C_T_H_W[:, 1:] - vt_pred_B_C_T_H_W[:, :-1]) - (vt_B_C_T_H_W[:, 1:] - vt_B_C_T_H_W[:, :-1])) ** 2, dim=list(range(1, vt_pred_B_C_T_H_W.dim()))
-        )
-        per_instance_loss = per_instance_loss + per_instance_motion_consistency_loss * 0.1
+        if vt_pred_B_C_T_H_W.shape[2] > 1:
+            per_instance_motion_consistency_loss = torch.mean(
+                (
+                    (vt_pred_B_C_T_H_W[:, :, 1:] - vt_pred_B_C_T_H_W[:, :, :-1])
+                    - (vt_B_C_T_H_W[:, :, 1:] - vt_B_C_T_H_W[:, :, :-1])
+                )
+                ** 2,
+                dim=list(range(1, vt_pred_B_C_T_H_W.dim())),
+            )
+            per_instance_loss = per_instance_loss + per_instance_motion_consistency_loss * 0.1
 
         loss = torch.mean(time_weights_B * per_instance_loss)
         output_batch = {
